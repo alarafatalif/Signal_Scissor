@@ -10,6 +10,8 @@ interface SpectrogramCanvasProps {
   className?: string;
   /** Dynamic range shown below the data's own peak, in dB. Defaults to 80 dB (peak down to peak-80dB). */
   dynamicRangeDb?: number;
+  currentTime?: number;
+  duration?: number;
 }
 
 export default function SpectrogramCanvas({
@@ -20,6 +22,8 @@ export default function SpectrogramCanvas({
   height = 180,
   className = '',
   dynamicRangeDb = 80,
+  currentTime = 0,
+  duration = 0,
 }: SpectrogramCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -201,6 +205,7 @@ export default function SpectrogramCanvas({
     ctx.textAlign = 'center';
     ctx.fillText('Magnitude (dB)', 0, 0);
     ctx.restore();
+
   }, [spectrogram, title, subtitle, colorScheme, height, dynamicRangeDb]);
 
   return (
@@ -210,6 +215,7 @@ export default function SpectrogramCanvas({
         style={{ width: '100%', height: `${height}px` }}
         className="block rounded-ios-lg bg-transparent border border-border/50"
       />
+      {duration > 0 && <div aria-hidden="true" className="pointer-events-none absolute left-[46px] right-[70px]" style={{ top: 22, height: height - 50 }}><div className="absolute top-0 bottom-0 w-px bg-white shadow-[0_0_5px_rgba(255,255,255,0.9)]" style={{ left: `${Math.max(0, Math.min(1, currentTime / duration)) * 100}%` }} /></div>}
     </div>
   );
 }

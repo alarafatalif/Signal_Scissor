@@ -15,6 +15,8 @@ import {
   applyAllDsp,
   resetSignal,
   fetchImpulseResponse,
+  undoSignal,
+  redoSignal,
 } from '../api/client';
 
 interface AudioStoreState {
@@ -36,6 +38,8 @@ interface AudioStoreState {
   volume: number;
   loop: boolean;
   audioVersion: number;
+  canUndo: boolean;
+  canRedo: boolean;
 
   // UI state
   showImpulseModal: boolean;
@@ -50,6 +54,8 @@ interface AudioStoreState {
   applyEffectsAction: (targetTrack?: 'original' | 'processed') => Promise<void>;
   applyFullPipeline: (targetTrack?: 'original' | 'processed') => Promise<void>;
   resetToOriginal: () => Promise<void>;
+  undo: () => Promise<void>;
+  redo: () => Promise<void>;
   updateImpulseResponse: () => Promise<void>;
   applyRealLifePreset: (preset: RealLifeAppPreset, targetTrack?: 'original' | 'processed') => Promise<void>;
   setNoiseReducedState: (data: SignalStateResponse) => void;
@@ -99,6 +105,8 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
   volume: 0.85,
   loop: false,
   audioVersion: 1,
+  canUndo: false,
+  canRedo: false,
 
   showImpulseModal: false,
 
@@ -108,7 +116,7 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
     try {
       const data = await getSignalState();
       if (data.loaded) {
-        set({ signalState: data, duration: data.duration || 0, audioVersion: Date.now() });
+        set({ signalState: data, duration: data.duration || 0, audioVersion: Date.now(), canUndo: !!data.can_undo, canRedo: !!data.can_redo });
       } else {
         await get().loadPreset('tones');
       }
@@ -129,6 +137,7 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
         currentTime: 0,
         isPlaying: false,
         audioVersion: Date.now(),
+        canUndo: false, canRedo: false,
         activeRealLifePreset: null,
         filter: {
           ...get().filter,
@@ -159,6 +168,7 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
         currentTime: 0,
         isPlaying: false,
         audioVersion: Date.now(),
+        canUndo: false, canRedo: false,
         activeRealLifePreset: null,
       });
       await get().updateImpulseResponse();
@@ -189,6 +199,7 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
         activeTrack: 'processed',
         duration: data.duration || get().duration,
         audioVersion: Date.now(),
+        canUndo: !!data.can_undo, canRedo: !!data.can_redo,
       });
     } catch (err: any) {
       set({ error: err?.response?.data?.detail || err?.message || 'Failed to apply filter' });
@@ -207,6 +218,7 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
         activeTrack: 'processed',
         duration: data.duration || get().duration,
         audioVersion: Date.now(),
+        canUndo: !!data.can_undo, canRedo: !!data.can_redo,
       });
       await get().updateImpulseResponse();
     } catch (err: any) {
@@ -225,6 +237,7 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
         activeTrack: 'processed',
         duration: data.duration || get().duration,
         audioVersion: Date.now(),
+        canUndo: !!data.can_undo, canRedo: !!data.can_redo,
       });
       await get().updateImpulseResponse();
     } catch (err: any) {
@@ -254,6 +267,7 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
         },
         activeRealLifePreset: null,
         audioVersion: Date.now(),
+        canUndo: !!data.can_undo, canRedo: !!data.can_redo,
       });
       await get().updateImpulseResponse();
     } catch (err: any) {
@@ -309,6 +323,7 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
         activeTrack: 'processed',
         duration: data.duration || get().duration,
         audioVersion: Date.now(),
+        canUndo: !!data.can_undo, canRedo: !!data.can_redo,
       });
       await get().updateImpulseResponse();
     } catch (err: any) {
@@ -318,6 +333,22 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
     }
   },
 
+  undo: async () => {
+    if (!get().canUndo) return;
+    try {
+      const data = await undoSignal();
+      set({ signalState: data, audioVersion: Date.now(), activeTrack: 'processed', canUndo: !!data.can_undo, canRedo: !!data.can_redo });
+    } catch (err: any) { set({ error: err?.message || 'Could not undo the last change' }); }
+  },
+
+  redo: async () => {
+    if (!get().canRedo) return;
+    try {
+      const data = await redoSignal();
+      set({ signalState: data, audioVersion: Date.now(), activeTrack: 'processed', canUndo: !!data.can_undo, canRedo: !!data.can_redo });
+    } catch (err: any) { set({ error: err?.message || 'Could not redo the change' }); }
+  },
+
   setNoiseReducedState: (data) => set({
     signalState: data,
     activeTrack: 'processed',
@@ -325,6 +356,7 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
     isPlaying: false,
     duration: data.processed_duration || data.duration || get().duration,
     audioVersion: Date.now(),
+    canUndo: false, canRedo: false,
   }),
 
   setIsPlaying: (playing) => set({ isPlaying: playing }),

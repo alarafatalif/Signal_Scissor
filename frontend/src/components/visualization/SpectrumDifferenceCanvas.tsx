@@ -7,6 +7,8 @@ interface SpectrumDifferenceCanvasProps {
   height?: number;
   isLogScale?: boolean;
   className?: string;
+  currentTime?: number;
+  duration?: number;
 }
 
 export default function SpectrumDifferenceCanvas({
@@ -15,6 +17,8 @@ export default function SpectrumDifferenceCanvas({
   height = 180,
   isLogScale = true,
   className = '',
+  currentTime = 0,
+  duration = 0,
 }: SpectrumDifferenceCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hoverInfo, setHoverInfo] = useState<{
@@ -215,7 +219,14 @@ export default function SpectrumDifferenceCanvas({
     ctx.stroke();
 
     ctx.restore();
-  }, [originalSpectrum, processedSpectrum, height, isLogScale]);
+
+    if (duration > 0) {
+      const x = paddingLeft + Math.max(0, Math.min(1, currentTime / duration)) * plotWidth;
+      ctx.save(); ctx.strokeStyle = isDark ? '#f8fafc' : '#334155'; ctx.lineWidth = 1.5;
+      ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 5;
+      ctx.beginPath(); ctx.moveTo(x, paddingTop); ctx.lineTo(x, paddingTop + plotHeight); ctx.stroke(); ctx.restore();
+    }
+  }, [originalSpectrum, processedSpectrum, height, isLogScale, currentTime, duration]);
 
   const handleMouseMove = (e: MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;

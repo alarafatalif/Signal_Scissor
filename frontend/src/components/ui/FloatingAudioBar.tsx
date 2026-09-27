@@ -11,8 +11,13 @@ export default function FloatingAudioBar() {
     duration,
     volume,
     loop,
+    canUndo,
+    canRedo,
+    isLoading,
     setVolume,
     setLoop,
+    undo,
+    redo,
   } = useAudioStore();
 
   const { togglePlay, seekTo, handleTrackChange } = useAudioPlayer();
@@ -107,6 +112,28 @@ export default function FloatingAudioBar() {
             {formatTime(currentTime)} / {formatTime(duration)}
           </div>
         </div>
+
+        {/* Edit history */}
+        <button
+          type="button"
+          onClick={() => void undo()}
+          disabled={!canUndo || isLoading}
+          title="Undo (Ctrl+Z)"
+          aria-label="Undo"
+          className="p-1.5 rounded-lg text-white/55 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+        >
+          <span className="material-symbols-outlined text-[19px]">undo</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => void redo()}
+          disabled={!canRedo || isLoading}
+          title="Redo (Ctrl+Y)"
+          aria-label="Redo"
+          className="p-1.5 rounded-lg text-white/55 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+        >
+          <span className="material-symbols-outlined text-[19px]">redo</span>
+        </button>
 
         {/* Loop */}
         <button

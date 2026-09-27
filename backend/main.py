@@ -135,7 +135,9 @@ def run_react_studio():
                 pass
             time.sleep(0.5)
         try:
-            webbrowser.open(url)
+            # Use a unique query string so an already-open browser tab must
+            # navigate to a fresh SPA document when this launcher is rerun.
+            webbrowser.open(f"{url}/?launcher={time.time_ns()}", new=2)
         except Exception as e:
             print(f"Note: Could not open browser automatically: {e}", flush=True)
 

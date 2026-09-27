@@ -79,6 +79,27 @@ class SignalState:
         self.last_operation = None
 
 state = SignalState()
+undo_stack = []
+redo_stack = []
+
+def _snapshot_signal_state():
+    return {
+        "freq_processed": None if state.freq_processed is None else np.array(state.freq_processed, copy=True),
+        "processed": None if state.processed is None else np.array(state.processed, copy=True),
+        "last_band": None if state.last_band is None else list(state.last_band),
+        "last_operation": state.last_operation,
+    }
+
+def _restore_signal_state(snapshot):
+    state.freq_processed = None if snapshot["freq_processed"] is None else np.array(snapshot["freq_processed"], copy=True)
+    state.processed = None if snapshot["processed"] is None else np.array(snapshot["processed"], copy=True)
+    state.last_band = snapshot["last_band"]
+    state.last_operation = snapshot["last_operation"]
+
+def _remember_state():
+    undo_stack.append(_snapshot_signal_state())
+    del undo_stack[:-5]
+    redo_stack.clear()
 
 
 def frequency_shift_channel(data, sample_rate, shift_hz):
@@ -313,7 +334,9 @@ def get_full_state_payload():
         "stats": stats,
         "original_stats": original_stats,
         "last_band": state.last_band,
-        "last_operation": state.last_operation
+        "last_operation": state.last_operation,
+        "can_undo": bool(undo_stack),
+        "can_redo": bool(redo_stack),
     }
 
 
@@ -357,6 +380,7 @@ def load_test(preset: str = "tones"):
         state.t, state.signal, state.fs, state.num_channels = t, sig, fs, ch
         state.source_name = "Standard Test Signal (200, 1000, 2500 Hz)"
 
+    undo_stack.clear(); redo_stack.clear()
     state.freq_processed = np.array(state.signal, copy=True)
     state.processed = np.array(state.signal, copy=True)
     state.last_band = None
@@ -412,6 +436,7 @@ async def upload_audio(file: UploadFile = File(...)):
         stage = "calculating waveform and metadata"
         state.t = t
         state.signal = data
+        undo_stack.clear(); redo_stack.clear()
         state.freq_processed = np.array(data, copy=True)
         state.processed = np.array(data, copy=True)
         state.fs = fs
@@ -456,6 +481,7 @@ def apply_filter(req: FilterRequest):
     if state.signal is None:
         raise HTTPException(status_code=400, detail="No audio loaded")
 
+    _remember_state()
     # Select base signal according to target_track
     base_sig = state.processed if (req.target_track == "processed" and state.processed is not None) else state.signal
 
@@ -507,6 +533,8 @@ def apply_effects(req: EffectsRequest):
     """
     if state.signal is None:
         raise HTTPException(status_code=400, detail="No signal loaded")
+
+    _remember_state()
 
     # Select base signal according to target_track
     if req.target_track == "processed" and state.processed is not None:
@@ -586,6 +614,8 @@ def apply_all(req: FullProcessRequest):
     if state.signal is None:
         raise HTTPException(status_code=400, detail="No signal loaded")
 
+    _remember_state()
+
     base_sig = state.processed if (req.target_track == "processed" and state.processed is not None) else state.signal
 
     # Step A: Frequency filtering
@@ -645,10 +675,29 @@ def apply_all(req: FullProcessRequest):
 def reset_signal():
     """Reset to original unprocessed audio."""
     if state.signal is not None:
+        _remember_state()
         state.freq_processed = np.array(state.signal, copy=True)
         state.processed = np.array(state.signal, copy=True)
         state.last_band = None
         state.last_operation = None
+    return get_full_state_payload()
+
+
+@app.post("/api/history/undo")
+def undo_signal():
+    if not undo_stack:
+        return get_full_state_payload()
+    redo_stack.append(_snapshot_signal_state())
+    _restore_signal_state(undo_stack.pop())
+    return get_full_state_payload()
+
+
+@app.post("/api/history/redo")
+def redo_signal():
+    if not redo_stack:
+        return get_full_state_payload()
+    undo_stack.append(_snapshot_signal_state())
+    _restore_signal_state(redo_stack.pop())
     return get_full_state_payload()
 
 
@@ -873,7 +922,7 @@ if os.path.isdir(frontend_dist):
     async def spa_404_handler(request, exc):
         index_file = os.path.join(frontend_dist, "index.html")
         if os.path.isfile(index_file) and not request.url.path.startswith("/api/"):
-            return FileResponse(index_file)
+            return FileResponse(index_file, headers={"Cache-Control": "no-store, max-age=0"})
         return Response(content="Not Found", status_code=404)
 
     @app.get("/{full_path:path}")
@@ -884,7 +933,7 @@ if os.path.isdir(frontend_dist):
             return FileResponse(file_path)
         index_file = os.path.join(frontend_dist, "index.html")
         if os.path.isfile(index_file):
-            return FileResponse(index_file)
+            return FileResponse(index_file, headers={"Cache-Control": "no-store, max-age=0"})
         return Response(content="Frontend build index.html not found", status_code=404)
 
 

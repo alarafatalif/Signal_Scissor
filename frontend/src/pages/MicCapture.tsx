@@ -68,7 +68,7 @@ export default function MicCapture() {
             </div>
             <div className="grid grid-cols-1 gap-5">
               <div><span className="text-[11px] font-medium uppercase tracking-wider text-ink-tertiary block mb-1.5">Recorded Waveform x[n]</span><WaveformCanvas originalWaveform={signalState?.original_waveform} processedWaveform={signalState?.processed_waveform} duration={duration} currentTime={currentTime} activeTrack={activeTrack} height={130} /></div>
-              <div><span className="text-[11px] font-medium uppercase tracking-wider text-ink-tertiary block mb-1.5">Frequency Spectrum |X(f)| (dB)</span><SpectrumCanvas originalSpectrum={signalState?.original_spectrum} processedSpectrum={signalState?.processed_spectrum} dominantFreq={signalState?.stats?.dominant_freq} height={130} /></div>
+              <div><span className="text-[11px] font-medium uppercase tracking-wider text-ink-tertiary block mb-1.5">Frequency Spectrum |X(f)| (dB)</span><SpectrumCanvas originalSpectrum={signalState?.original_spectrum} processedSpectrum={signalState?.processed_spectrum} dominantFreq={signalState?.stats?.dominant_freq} height={130} currentTime={currentTime} duration={duration} /></div>
             </div>
             {signalState?.loaded && <div className="pt-2 border-t border-hairline flex flex-wrap gap-2 justify-end">
               <Button variant="secondary" size="sm" icon="graphic_eq" onClick={() => navigate('/noise-remover')}>Remove Noise from Recording</Button>

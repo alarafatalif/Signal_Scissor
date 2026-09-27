@@ -38,6 +38,8 @@ export interface SpectrogramPayload {
 
 export interface SignalStateResponse {
   loaded: boolean;
+  can_undo?: boolean;
+  can_redo?: boolean;
   source_name?: string;
   sample_rate?: number;
   duration?: number;

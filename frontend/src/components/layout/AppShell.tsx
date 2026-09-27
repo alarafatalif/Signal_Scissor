@@ -40,7 +40,7 @@ export default function AppShell({ children }: AppShellProps) {
         always get their own reserved space and can never render on top of page
         content, at any scroll position or viewport size.
       */}
-      <div className={`app-shell-background flex h-dvh bg-[var(--background)] text-[var(--foreground)]${isAboutPage ? '' : ' quiet-workspace'}`}>
+      <div className={`app-shell-background flex h-dvh overflow-hidden overscroll-none bg-[var(--background)] text-[var(--foreground)]${isAboutPage ? '' : ' quiet-workspace'}`}>
         {/* Desktop Sidebar */}
         <SideNav />
 
@@ -55,7 +55,7 @@ export default function AppShell({ children }: AppShellProps) {
           {/* Page content - the only internally-scrolling region */}
           <main
             id="main-content"
-            className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto p-4 md:p-6 lg:p-8"
+            className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain p-4 md:p-6 lg:p-8"
           >
             {children}
           </main>

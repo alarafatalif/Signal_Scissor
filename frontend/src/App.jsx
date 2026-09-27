@@ -574,6 +574,8 @@ export default function App() {
               bandOperation={filterConfig.operation}
               isBandFilterActive={filterConfig.enabled}
               height={518}
+              currentTime={currentTime}
+              duration={signalData?.duration || 0}
             />
           )}
 
@@ -604,6 +606,8 @@ export default function App() {
               bandOperation={filterConfig.operation}
               isBandFilterActive={filterConfig.enabled}
               height={252}
+              currentTime={currentTime}
+              duration={signalData?.duration || 0}
             />
           </>)}
 

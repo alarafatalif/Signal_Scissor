@@ -9,7 +9,9 @@ export default function SpectrumVisualizer({
   onBandChange = null,
   bandOperation = "cut",
   isBandFilterActive = false,
-  height = 240
+  height = 240,
+  currentTime = 0,
+  duration = 0,
 }) {
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
@@ -163,6 +165,12 @@ export default function SpectrumVisualizer({
       );
     }
 
+    if (duration > 0) {
+      const x = Math.max(0, Math.min(width, (currentTime / duration) * width));
+      ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+
     // Hover tooltip
     if (hoverData) {
       const hoverX = (hoverData.freq / nyquist) * width;
@@ -187,7 +195,7 @@ export default function SpectrumVisualizer({
         41
       );
     }
-  }, [originalSpectrum, processedSpectrum, sampleRate, nyquist, band, bandOperation, isBandFilterActive, hoverData]);
+  }, [originalSpectrum, processedSpectrum, sampleRate, nyquist, band, bandOperation, isBandFilterActive, hoverData, currentTime, duration]);
 
   useEffect(() => {
     const handleResize = () => {

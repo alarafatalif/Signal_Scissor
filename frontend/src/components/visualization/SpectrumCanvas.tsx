@@ -10,6 +10,8 @@ interface SpectrumCanvasProps {
   className?: string;
   showOriginal?: boolean;
   showProcessed?: boolean;
+  currentTime?: number;
+  duration?: number;
 }
 
 export default function SpectrumCanvas({
@@ -21,6 +23,8 @@ export default function SpectrumCanvas({
   className = '',
   showOriginal = true,
   showProcessed = true,
+  currentTime = 0,
+  duration = 0,
 }: SpectrumCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hoverInfo, setHoverInfo] = useState<{ x: number; y: number; freq: number; db: number } | null>(null);
@@ -170,6 +174,17 @@ export default function SpectrumCanvas({
       renderCurve(processedSpectrum, procColor, procFill, 1.85, true);
     }
 
+    if (duration > 0) {
+      const x = Math.max(0, Math.min(width, (currentTime / duration) * width));
+      ctx.save();
+      ctx.strokeStyle = isDark ? '#f8fafc' : '#334155';
+      ctx.lineWidth = 1.5;
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = 5;
+      ctx.beginPath(); ctx.moveTo(x, paddingTop); ctx.lineTo(x, height - paddingBottom); ctx.stroke();
+      ctx.restore();
+    }
+
     // 3. Mark Dominant Frequency Peak
     if (dominantFreq && dominantFreq > 20 && dominantFreq <= nyquist) {
       const domX = freqToX(dominantFreq);
@@ -188,7 +203,7 @@ export default function SpectrumCanvas({
       ctx.fillText(`${Math.round(dominantFreq)} Hz`, domX, paddingTop + 20);
       ctx.restore();
     }
-  }, [originalSpectrum, processedSpectrum, filterBand, dominantFreq, height, showOriginal, showProcessed]);
+  }, [originalSpectrum, processedSpectrum, filterBand, dominantFreq, height, showOriginal, showProcessed, currentTime, duration]);
 
   const handleMouseMove = (e: MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;

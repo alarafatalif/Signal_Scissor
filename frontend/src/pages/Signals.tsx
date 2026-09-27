@@ -207,6 +207,8 @@ export default function Signals() {
                   processedSpectrum={signalState?.processed_spectrum}
                   dominantFreq={signalState?.stats?.dominant_freq}
                   height={130}
+                  currentTime={currentTime}
+                  duration={duration}
                 />
               </div>
             </div>

@@ -252,11 +252,15 @@ def autotune_voice_effect(signal, fs, scale="C:maj"):
     synthesis.  The result has the quick, deliberate snap associated with
     social-media Auto-Tune while avoiding brief octave jumps.
     """
-    audio = np.asarray(signal, dtype=np.float64)
-    if audio.ndim > 1:
-        audio = audio[0]
-    if len(audio) < 1024 or fs < 4000:
+    source = np.asarray(signal, dtype=np.float64)
+    audio = source.mean(axis=1) if source.ndim > 1 else source
+    if len(audio) < 512 or fs < 4000 or not np.isfinite(audio).all():
         return np.array(signal, copy=True)
+    peak = float(np.max(np.abs(audio)))
+    if peak < 1e-7:
+        return np.array(signal, copy=True)
+    # Pitch trackers work more reliably when recordings have a consistent level.
+    audio = audio / peak
 
     # The supplied Autotalent template is retained as an opt-in experiment.
     # Its real-time circular-buffer design can produce artefacts when driven
@@ -267,9 +271,13 @@ def autotune_voice_effect(signal, fs, scale="C:maj"):
         if template_output is not None:
             return template_output
 
-    frame_length = min(2048, max(512, 1 << int(np.floor(np.log2(min(len(audio), 2048))))))
+    max_power_of_two = 1 << int(np.floor(np.log2(min(len(audio), 2048))))
+    frame_length = min(2048, max(512, max_power_of_two))
     hop_length = max(64, frame_length // 4)
-    fmin, fmax = 75.0, min(420.0, float(fs) / 2.2)
+    # Cover low male fundamentals through high female fundamentals; the former
+    # 75–420 Hz window silently skipped many otherwise usable voice recordings.
+    fmin, fmax = 50.0, min(1000.0, float(fs) / 2.2)
+    valid = np.zeros(0, dtype=bool)
     try:
         f0, voiced, voiced_probability = librosa.pyin(
             audio,
@@ -279,17 +287,27 @@ def autotune_voice_effect(signal, fs, scale="C:maj"):
             fmin=fmin,
             fmax=fmax,
         )
+        valid = (
+            np.asarray(voiced, dtype=bool) & np.isfinite(f0) & (f0 >= fmin) & (f0 <= fmax)
+            & (np.asarray(voiced_probability) >= 0.45)
+        )
     except Exception:
-        return np.array(signal, copy=True)
+        f0 = voiced = voiced_probability = None
+
+    # pYIN is the normal path; fall back to YIN for noisy, reverberant, or
+    # otherwise low-confidence recordings so the same PSOLA correction still runs.
+    if valid.sum() < 3:
+        try:
+            yin_f0 = librosa.yin(
+                audio, frame_length=frame_length, hop_length=hop_length,
+                sr=int(fs), fmin=fmin, fmax=fmax,
+            )
+            f0 = yin_f0
+            valid = np.isfinite(f0) & (f0 >= fmin) & (f0 <= fmax)
+        except Exception:
+            return np.array(signal, copy=True)
 
     # Reject weak/unvoiced frames rather than converting them to a melody note.
-    valid = (
-        np.asarray(voiced, dtype=bool)
-        & np.isfinite(f0)
-        & (f0 >= fmin)
-        & (f0 <= fmax)
-        & (np.asarray(voiced_probability) >= 0.65)
-    )
     if np.count_nonzero(valid) < 3:
         return np.array(signal, copy=True)
 
@@ -312,17 +330,22 @@ def autotune_voice_effect(signal, fs, scale="C:maj"):
         )
     target_pitch = scipy.signal.medfilt(target_pitch, kernel_size=3)
 
+    channels = source[:, None] if source.ndim == 1 else source
+    tuned_channels = []
     try:
-        psola_out = psola.vocode(audio, sample_rate=int(fs), target_pitch=target_pitch, fmin=fmin, fmax=fmax)
+        for channel in range(channels.shape[1]):
+            channel_audio = channels[:, channel] / peak
+            psola_out = np.asarray(psola.vocode(
+                channel_audio, sample_rate=int(fs), target_pitch=target_pitch, fmin=fmin, fmax=fmax
+            ), dtype=np.float64)
+            if len(psola_out) != len(audio):
+                psola_out = np.interp(np.linspace(0, len(psola_out) - 1, len(audio)), np.arange(len(psola_out)), psola_out)
+            # Preserve consonants with the dry blend used by the existing PSOLA mechanism.
+            tuned_channels.append(0.92 * psola_out + 0.08 * channel_audio)
     except Exception:
         return np.array(signal, copy=True)
 
-    psola_out = np.asarray(psola_out, dtype=np.float64)
-    if len(psola_out) != len(audio):
-        psola_out = np.interp(np.linspace(0, len(psola_out) - 1, len(audio)), np.arange(len(psola_out)), psola_out)
-    # Preserve the actual vocal signal. A small dry blend restores consonants
-    # and avoids the metallic artifacts caused by a synthetic carrier.
-    final_output = 0.92 * psola_out + 0.08 * audio
+    final_output = np.column_stack(tuned_channels) if source.ndim > 1 else tuned_channels[0]
     max_val = np.max(np.abs(final_output))
     if max_val > 0:
         final_output = 0.96 * final_output / max_val

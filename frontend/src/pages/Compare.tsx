@@ -224,6 +224,8 @@ export default function Compare() {
           isLogScale={isLogScale}
           showOriginal={spectrumViewMode !== 'processed'}
           showProcessed={spectrumViewMode !== 'original'}
+          currentTime={currentTime}
+          duration={duration}
         />
 
         <div className="flex flex-wrap items-center justify-between text-[11px] font-mono text-muted-foreground pt-1 border-t border-border/60">
@@ -272,6 +274,8 @@ export default function Compare() {
           processedSpectrum={signalState?.processed_spectrum}
           height={190}
           isLogScale={isLogScale}
+          currentTime={currentTime}
+          duration={duration}
         />
 
         <div className="grid grid-cols-3 gap-3 text-center text-[11px] pt-1 border-t border-border/60">
@@ -439,6 +443,8 @@ export default function Compare() {
             colorScheme="cyan-emerald"
             height={180}
             dynamicRangeDb={spectrogramRangeDb}
+            currentTime={currentTime}
+            duration={duration}
           />
           <SpectrogramCanvas
             spectrogram={signalState?.processed_spectrogram}
@@ -447,6 +453,8 @@ export default function Compare() {
             colorScheme="cyan-emerald"
             height={180}
             dynamicRangeDb={spectrogramRangeDb}
+            currentTime={currentTime}
+            duration={duration}
           />
         </div>
       </Card>

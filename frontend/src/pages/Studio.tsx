@@ -193,6 +193,8 @@ export default function Studio() {
             dominantFreq={signalState?.stats?.dominant_freq}
             height={150}
             isLogScale={isLogScale}
+            currentTime={currentTime}
+            duration={duration}
           />
         </div>
       </div>
@@ -244,6 +246,8 @@ export default function Studio() {
                   colorScheme="cyan-emerald"
                   height={170}
                   dynamicRangeDb={spectrogramRangeDb}
+                  currentTime={currentTime}
+                  duration={duration}
                 />
                 <SpectrogramCanvas
                   spectrogram={signalState?.processed_spectrogram}
@@ -252,6 +256,8 @@ export default function Studio() {
                   colorScheme="cyan-emerald"
                   height={170}
                   dynamicRangeDb={spectrogramRangeDb}
+                  currentTime={currentTime}
+                  duration={duration}
                 />
               </>
             ) : (

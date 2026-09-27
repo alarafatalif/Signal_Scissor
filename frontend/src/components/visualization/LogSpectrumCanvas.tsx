@@ -12,6 +12,8 @@ interface LogSpectrumCanvasProps {
   className?: string;
   showOriginal?: boolean;
   showProcessed?: boolean;
+  currentTime?: number;
+  duration?: number;
 }
 
 export default function LogSpectrumCanvas({
@@ -25,6 +27,8 @@ export default function LogSpectrumCanvas({
   className = '',
   showOriginal = true,
   showProcessed = true,
+  currentTime = 0,
+  duration = 0,
 }: LogSpectrumCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hoverInfo, setHoverInfo] = useState<{
@@ -253,6 +257,13 @@ export default function LogSpectrumCanvas({
       drawSpectrumLine(processedSpectrum, procColor, grad, 2.2, true);
     }
 
+    if (duration > 0) {
+      const x = paddingLeft + Math.max(0, Math.min(1, currentTime / duration)) * plotWidth;
+      ctx.save(); ctx.strokeStyle = isDark ? '#f8fafc' : '#334155'; ctx.lineWidth = 1.5;
+      ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 5;
+      ctx.beginPath(); ctx.moveTo(x, paddingTop); ctx.lineTo(x, paddingTop + plotHeight); ctx.stroke(); ctx.restore();
+    }
+
     // 4. Mark Dominant Peak
     if (dominantFreq && dominantFreq >= minFreq && dominantFreq <= maxFreq) {
       const domX = freqToX(dominantFreq);
@@ -282,6 +293,8 @@ export default function LogSpectrumCanvas({
     isLogScale,
     showOriginal,
     showProcessed,
+    currentTime,
+    duration,
   ]);
 
   const handleMouseMove = (e: MouseEvent<HTMLCanvasElement>) => {

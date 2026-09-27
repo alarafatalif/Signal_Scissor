@@ -74,6 +74,16 @@ export async function resetSignal(): Promise<SignalStateResponse> {
   return res.data;
 }
 
+export async function undoSignal(): Promise<SignalStateResponse> {
+  const res = await api.post<SignalStateResponse>('/api/history/undo');
+  return res.data;
+}
+
+export async function redoSignal(): Promise<SignalStateResponse> {
+  const res = await api.post<SignalStateResponse>('/api/history/redo');
+  return res.data;
+}
+
 export async function fetchImpulseResponse(
   delayMs: number = 250,
   feedback: number = 55,

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import AppShell from './components/layout/AppShell';
 import Dashboard from './pages/Dashboard';
 import Studio from './pages/Studio';
@@ -18,7 +18,27 @@ import { useAudioStore } from './store/useAudioStore';
 
 function Workspace() {
   const initialize = useAudioStore((state) => state.initialize);
+  const undo = useAudioStore((state) => state.undo);
+  const redo = useAudioStore((state) => state.redo);
+  const { pathname } = useLocation();
   useEffect(() => { void initialize(); }, [initialize]);
+  useEffect(() => {
+    const main = document.getElementById('main-content');
+    if (main) { main.scrollTop = 0; main.scrollLeft = 0; }
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.isContentEditable || target?.matches('input, textarea, select')) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z') { event.preventDefault(); void (event.shiftKey ? redo() : undo()); }
+      else if (key === 'y') { event.preventDefault(); void redo(); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [undo, redo]);
   return <AudioPlayerProvider><AppShell><Outlet /></AppShell></AudioPlayerProvider>;
 }
 
